@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F1F0">
+<meta name="description" content="A private shared household budget for two.">
+<title>Our Money</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Sacramento&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#F4F1F0;--card:#fff;--sand:#E3D5C2;--rose:#2c2623;--deep:#4a403b;--sage:#8FB08A;--sky:#3D7CC9;--lav:#EAE4DF;--ink:#2c2623;--line:#e6dfdb;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.55 Jost,system-ui,sans-serif}
+h1,h2,h3{font-family:Sacramento,'Brush Script MT',cursive;font-weight:400;margin:.1em 0;line-height:1.1}
+h2{font-size:3rem;text-align:center;margin:.3em 0 .2em}h3{font-size:1.9rem}
+.shell{display:grid;grid-template-columns:minmax(240px,34%) 1fr;min-height:100vh}
+#side{position:sticky;top:env(safe-area-inset-top,0px);height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:linear-gradient(#5fa0e6,#bcd9f2 55%,#eadcc6) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center}
+#side .sb{margin:14px;display:flex;gap:6px;opacity:.9}
+.col{min-width:0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:4px;align-items:center;overflow-x:auto;padding:8px 12px;background:rgba(244,241,240,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav b{font:400 2rem Sacramento,cursive;white-space:nowrap;padding:0 10px}
+nav button{white-space:nowrap;background:transparent;color:var(--ink);border-radius:2px;font-weight:400;letter-spacing:.03em}nav button:hover{background:var(--lav);transform:none}nav button.on{background:transparent;border-bottom:1px solid var(--ink);border-radius:0}
+main{max-width:1000px;margin:auto;padding:14px 18px 40px}
+.card{background:var(--card);border-radius:4px;padding:16px;margin:12px 0;border:1px solid var(--line)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.hero{text-align:center;font:400 2.4rem Sacramento,cursive;padding:10px}
+.k{font-size:.78rem;opacity:.7;letter-spacing:.08em;text-transform:uppercase}.v{font:500 1.5rem Jost,sans-serif}
+button,.btn{font:400 .9rem Jost,sans-serif;letter-spacing:.04em;border:1px solid var(--ink);border-radius:2px;padding:9px 18px;background:var(--ink);color:#fff;cursor:pointer;transition:.2s;display:inline-block}
+button:hover{background:var(--deep);transform:translateY(-1px)}.ghost{background:transparent!important;color:var(--ink)!important}.ghost:hover{background:var(--lav)!important}.sm{padding:4px 10px;font-size:.78rem}
+#side .btn{background:rgba(255,255,255,.85)!important;border-color:transparent}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:2px;padding:8px 12px}
+label{display:block;font-size:.8rem;font-weight:500}#side label{display:inline-block}form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end}
+.bar{background:var(--lav);border-radius:99px;height:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;transition:width .8s}
+img.cv{width:100%;height:150px;object-fit:cover;border-radius:2px}.ph{height:150px;border-radius:2px;background:linear-gradient(#bcd9f2,#eadcc6);display:grid;place-items:center;font-size:2.4rem}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.gal{columns:3 150px;gap:10px}.gal figure{margin:0 0 10px;break-inside:avoid;background:var(--card);padding:6px;border:1px solid var(--line)}
+.gal img{width:100%;display:block}figcaption{font-size:.8rem;padding:4px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:2px;z-index:9999;opacity:0;transition:.3s;pointer-events:none}
+.warn{color:#c47f12;font-weight:500}.bad{color:#c4455a;font-weight:500}.note{font-size:.8rem;opacity:.75}
+@media(max-width:760px){.shell{grid-template-columns:1fr}#side{position:relative;top:0;height:220px}h2{font-size:2.5rem}}
+
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(145deg,#e7f0f8,#f4f1f0 55%,#eadcc6)}
+.auth-card{width:min(100%,440px);background:#fff;padding:28px;border:1px solid var(--line);box-shadow:0 12px 40px #2c262310}
+.auth-card h1{text-align:center;font-size:3.2rem}.auth-card p{font-size:.92rem}.auth-card form{grid-template-columns:1fr}.auth-card .actions{display:flex;gap:8px;flex-wrap:wrap}.auth-card .actions button{flex:1}
+.auth-status{padding:10px;background:#f4f1f0;border-left:3px solid var(--sage);font-size:.86rem;margin:12px 0}.top-account{display:flex;align-items:center;gap:8px;margin-left:auto}.top-account span{font-size:.78rem;opacity:.7}
+@media(max-width:760px){.top-account span{display:none}.auth-card{padding:20px}}
+</style></head><body>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=x=>'R '+(Math.round(x*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/,/g,' ');
+const sum=a=>a.reduce((s,x)=>s+Math.round((+x||0)*100),0)/100,today=()=>new Date().toLocaleDateString('en-CA'),uid=()=>crypto.randomUUID().slice(0,8);
+const EXP=["Rent","Groceries","Electricity and water","Fuel","Transport","Insurance","Entertainment","Restaurants","Shopping","Healthcare","Subscriptions","Personal care","Car expenses","Other"];
+const INC=["Salary","Freelance","Gift","Other income"],CAR=["Fuel","Instalment","Insurance","Maintenance","Repairs","Tyres","Licensing","Parking & tolls"];
+const MSGS=["VinkBoo en Boojander❤️"," Meeeeeewwwwww❤️ "," Beeeeeeewwww ❤️","Die Boo's ❤️","Bliefde ❤️"];
+const MILES={25:"A quarter of the way there! 🌱",50:"Halfway there! 💞",75:"Three quarters done — so close! 🌸",100:"We did it!! 🎉💖"};
+const PAL=["#3D7CC9","#8FB08A","#E3D5C2","#2c2623","#9CC3EC","#C98F6B"];
+const COLS=['tx','goals','contribs','imgs','budgets','vehicles','carx','cfg','bcats','bitems','binc'],D={},S={page:'home',month:today().slice(0,7),q:'',fm:'',fc:'',fw:'',edit:null,vid:null};
+COLS.forEach(c=>D[c]={});const L={};let DB=null,local=true,msg=MSGS[Math.floor(Math.random()*5)];
+const SUPABASE_URL='https://xqaldhjyfgvtqnyttsma.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_eV6X60jP5GQ_3QPMG7OYHg_7RQY8lNw';
+let sb=null,currentUser=null,currentHousehold=null,realtime=null,authBusy=false;
+const N=()=>({p1:D.cfg.names?.p1||'Me',p2:D.cfg.names?.p2||'My boyfriend'});
+function toast(t){const e=$('#toast');if(!e)return;e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
+/* ---------- Supabase shared storage ---------- */
+async function put(c,id,o){try{if(!sb||!currentHousehold)throw new Error('Not connected');const {error}=await sb.from('app_records').upsert({household_id:currentHousehold.id,collection:c,record_id:String(id),data:o},{onConflict:'household_id,collection,record_id'});if(error)throw error;D[c][id]=o;draw();return true}catch(e){console.error(e);toast('Couldn’t save — '+(e.message||'please try again'));return false}}
+async function del(c,id){try{if(!sb||!currentHousehold)throw new Error('Not connected');const {error}=await sb.from('app_records').delete().eq('household_id',currentHousehold.id).eq('collection',c).eq('record_id',String(id));if(error)throw error;delete D[c][id];draw();return true}catch(e){console.error(e);toast('Couldn’t delete — please try again');return false}}
+const persist=()=>{};
+let raf;const draw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render)};
+function showAuth(message=''){document.querySelector('.shell')?.remove();let el=$('#authRoot');if(!el){el=document.createElement('div');el.id='authRoot';document.body.prepend(el)}el.innerHTML=`<div class="auth-wrap"><section class="auth-card"><h1>Our Money</h1><p style="text-align:center">A little space for our big plans. ❤️</p><div id="authMessage" class="auth-status" ${message?'':'hidden'}>${esc(message)}</div><form id="authForm"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label><div class="actions"><button type="submit" name="mode" value="login">Log in</button><button type="submit" name="mode" value="signup" class="ghost">Create account</button></div></form><p class="note">Your budget is private. Only members of your shared household can access it.</p></section></div>`}
+function showHousehold(message=''){document.querySelector('.shell')?.remove();let el=$('#authRoot');if(!el){el=document.createElement('div');el.id='authRoot';document.body.prepend(el)}el.innerHTML=`<div class="auth-wrap"><section class="auth-card"><h1>Our Money</h1><p>You're signed in as <b>${esc(currentUser.email)}</b>.</p><div id="authMessage" class="auth-status" ${message?'':'hidden'}>${esc(message)}</div><h3 style="font-family:Jost,sans-serif;font-size:1.15rem">Create your shared household</h3><form id="createHousehold"><label>Household name<input name="name" required maxlength="60" value="Our Money"></label><button type="submit">Create household</button></form><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3 style="font-family:Jost,sans-serif;font-size:1.15rem">Join Boo's household</h3><form id="joinHousehold"><label>Invite code<input name="code" required autocomplete="off" placeholder="Enter the code they share with you"></label><button type="submit" class="ghost">Join household</button></form><p class="note">One of you creates the household and shares its invite code with the other person.</p><button class="ghost sm" id="signOut">Sign out</button></section></div>`}
+async function loadHousehold(){local=false;COLS.forEach(c=>{D[c]={};L[c]=1});const {data,error}=await sb.from('app_records').select('collection,record_id,data').eq('household_id',currentHousehold.id);if(error)throw error;for(const row of data||[])if(D[row.collection])D[row.collection][row.record_id]=row.data;seed();draw();if(realtime)await sb.removeChannel(realtime);realtime=sb.channel('household-'+currentHousehold.id).on('postgres_changes',{event:'*',schema:'public',table:'app_records',filter:'household_id=eq.'+currentHousehold.id},payload=>{const row=payload.new||payload.old;if(!row||!D[row.collection])return;if(payload.eventType==='DELETE')delete D[row.collection][row.record_id];else D[row.collection][row.record_id]=row.data;draw()}).subscribe()}
+async function resolveHousehold(){const {data,error}=await sb.from('household_members').select('household_id,role,households(id,name,invite_code)').limit(1).maybeSingle();if(error)throw error;if(data?.households){currentHousehold=data.households;await loadHousehold()}else showHousehold()}
+async function startApp(session){currentUser=session?.user||null;if(!currentUser){currentHousehold=null;if(realtime){await sb.removeChannel(realtime);realtime=null}showAuth();return}try{await resolveHousehold()}catch(e){console.error(e);showHousehold('Could not load your household: '+(e.message||'please refresh'))}}
+async function boot(){try{if(!window.supabase?.createClient)throw new Error('Supabase library did not load. Check your internet connection and refresh.');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data:{session}}=await sb.auth.getSession();await startApp(session);sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>startApp(session),0)});}catch(e){showAuth(e.message||'Could not connect to the database.')}}
+/* ---------- photos: shrink, then host or embed ---------- */
+async function up(f,max=900){const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78));if(blob.size>450000)return Promise.reject(new Error('Please choose a smaller photo (under 450 KB after resizing).'));return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)})}
+/* ---------- derived data ---------- */
+const exps=()=>[...Object.values(D.tx).filter(t=>t.t=='expense').map(t=>({date:t.date,a:t.a,c:t.c})),...Object.values(D.carx).map(x=>({date:x.date,a:x.a,c:'Car expenses'}))];
+const incs=()=>Object.values(D.tx).filter(t=>t.t=='income');
+const G=()=>Object.entries(D.goals).map(([id,g])=>{const cs=Object.entries(D.contribs).filter(([,c])=>c.gid==id).map(([i,c])=>({...c,id:i}));const saved=sum(cs.map(c=>c.a));
+ return{...g,id,cs,saved,p1:sum(cs.filter(c=>c.w=='p1').map(c=>c.a)),p2:sum(cs.filter(c=>c.w=='p2').map(c=>c.a)),pct:g.target>0?saved/g.target*100:0,cover:D.imgs[g.cover]?.url}}).sort((a,b)=>(a.ord||0)-(b.ord||0));
+const months=()=>{const t=new Date(),o=[];for(let i=0;i<30;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}return o};
+const msel=(k)=>`<select data-s="${k}">${months().map(m=>`<option ${m==S[k]?'selected':''}>${m}</option>`).join('')}</select>`;
+const bar=(p,w)=>`<div class="bar"><i style="width:${Math.min(p,100)}%;background:${w?(p<80?'var(--sage)':p<100?'#e9b872':'#d9667a'):'var(--sky)'}"></i></div>`;
+const opts=(a,s,f=x=>x)=>a.map(x=>`<option value="${esc(x)}" ${x==s?'selected':''}>${esc(f(x))}</option>`).join('');
+const who=(s='p1')=>`<select name="w">${opts(['p1','p2'],s,k=>N()[k])}</select>`;
+const img=(u)=>u?`<img class="cv" src="${esc(u)}" alt="">`:'<div class="ph">🌴</div>';
+const chart=(id,data,lay={})=>setTimeout(()=>window.Plotly&&$('#'+id)&&Plotly.newPlot(id,data,{margin:{t:36,l:40,r:10,b:40},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'Jost',color:getComputedStyle(document.body).color},colorway:PAL,legend:{orientation:'h'},...lay},{displayModeBar:false,responsive:true}),30);
+const group=(rows,k)=>{const m={};rows.forEach(r=>m[r[k]]=(m[r[k]]||0)+Math.round(r.a*100));return m};
+/* ---------- celebrations ---------- */
+function fx(kind,m,at){toast(m);const H=kind=='big'||kind=='huge',n={big:50,huge:150,small:10,bal:30}[kind],W=innerWidth,V=innerHeight;
+ const ox=at?at.x:W/2,oy=at?at.y:V*.75,sy=H?['💕','💕','💕','💕','💕']:['✨','🌿','⭐'],co=['#e8788f','#f8b4c4','#ff5c7a','#DFA7B5','#ff8fa3','#d6336c'];
+ for(let i=0;i<n;i++)setTimeout(()=>{const e=document.createElement('div');e.textContent=(H&&Math.random()<.25)?'✨':(kind=='huge'&&i%7==0?'🎉':sy[i%sy.length]);
+  e.style.cssText=`position:fixed;left:${ox+(Math.random()-.5)*80}px;top:${oy}px;font-size:${14+Math.random()*(H?22:8)}px;pointer-events:none;z-index:9998;text-shadow:0 0 8px ${co[i%6]}`;document.body.appendChild(e);
+  const dx=(Math.random()-.5)*W*.6,dy=V*(.3+Math.random()*.45),r=(Math.random()-.5)*70;
+  e.animate([{transform:'translate(0,0) scale(.3)',opacity:1},{transform:`translate(${dx*.6}px,${-dy*.6}px) rotate(${r}deg) scale(1.1)`,opacity:1,offset:.6},{transform:`translate(${dx}px,${-dy}px) rotate(${r*1.5}deg) scale(.8)`,opacity:0}],{duration:1600+Math.random()*800,easing:'ease-out'}).onfinish=()=>e.remove()},Math.random()*450)}
+async function move(g,amt,date,w,note,wd,at){
+ if(!(amt>0))return toast('Enter an amount above R 0');if(wd&&amt>g.saved+1e-9)return toast('You can’t withdraw more than what’s saved');
+ const d=wd?-amt:amt;if(!await put('contribs',uid(),{gid:g.id,a:d,date,w,n:note,ts:Date.now()}))return;
+ const after=g.target>0?(g.saved+d)/g.target*100:0,hit=wd?[]:Object.keys(MILES).map(Number).filter(t=>g.pct<t&&t<=after),rom=!!g.rom;
+ if(hit.length){const t=Math.max(...hit);fx(rom?(t==100?'huge':'big'):(t==100?'bal':'small'),g.name+': '+MILES[t],at)}
+ else fx(wd?'small':(rom?'big':'small'),wd?'Withdrawal recorded':`Saved ${R(amt)} towards ${g.name} 💕`,at)}
+/* ---------- pages ---------- */
+const P={};
+P.home=()=>{const m=S.month,g=G(),all=Object.entries(D.contribs).map(([id,c])=>({...c,id})),inM=x=>x.date?.startsWith(m),tot=sum(all.map(c=>c.a)),sv=sum(all.filter(inM).map(c=>c.a)),
+ tt=sum(g.map(x=>x.target)),gp=tt>0?sum(g.map(x=>x.saved))/tt*100:0,M=(k,v)=>`<div class="card"><div class="k">${k}</div><div class="v">${R(v)}</div></div>`,
+ up=g.filter(x=>x.tdate>=today()).sort((a,b)=>a.tdate.localeCompare(b.tdate)),rec=all.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)).slice(0,10),pick=S.pick&&D.goals[S.pick]?S.pick:g[0]?.id,
+ byG={};all.filter(inM).forEach(c=>byG[c.gid]=(byG[c.gid]||0)+Math.round(c.a*100));const top=Object.entries(byG).sort((a,b)=>b[1]-a[1])[0];
+ chart('c1',g.map(x=>{let s=0;const cs=x.cs.slice().sort((a,b)=>a.date.localeCompare(b.date));return{x:cs.map(c=>c.date),y:cs.map(c=>s=Math.round((s+c.a)*100)/100),name:x.name,mode:'lines+markers'}}),{title:'Savings growth'});
+ chart('c2',['p1','p2'].map(k=>({x:g.map(x=>x.name),y:g.map(x=>x[k]),type:'bar',name:N()[k]})),{title:'Who saved what',barmode:'group'});
+ return`<div class="hero">${msg}</div>
+ <div class="card"><h3>Make a deposit</h3><form data-f="qd"><div><label>Savings category</label><select name="g">${g.map(x=>`<option value="${x.id}" ${x.id==pick?'selected':''}>${esc(x.emoji)} ${esc(x.name)}</option>`).join('')}</select></div>
+ <div><label>Amount (R)</label><input name="a" type="number" step="0.01" min="0.01" required></div><div><label>Date</label><input name="date" type="date" value="${today()}"></div><div><label>Who</label>${who()}</div><div><label>Note</label><input name="n"></div>
+ <button name="act" value="in">💕 Deposit</button><button name="act" value="out" class="ghost">Withdraw</button></form></div>
+ <div class="grid">${M('Total saved together',tot)}${M('Saved this month',sv)}${M(esc(N().p1)+' has saved',sum(g.map(x=>x.p1)))}${M(esc(N().p2)+' has saved',sum(g.map(x=>x.p2)))}</div>
+ <div class="card"><h3>Our dreams — ${gp.toFixed(0)}% overall</h3>${bar(gp)}</div>
+ <div class="grid">${g.map(x=>`<div class="card">${img(x.cover)}<h3>${esc(x.emoji)} ${esc(x.name)}</h3>${bar(x.pct)}<div class="note">${x.target>0?R(x.saved)+' of '+R(x.target)+' · '+x.pct.toFixed(0)+'%':R(x.saved)+' · set a target in Savings Goals'}</div><p><button class="sm" data-a="pick" data-g="${x.id}">💕 Deposit here</button></p></div>`).join('')}</div>
+ ${up.length?`<div class="card"><h3>Upcoming deadlines</h3>${up.map(x=>`${esc(x.emoji)} <b>${esc(x.name)}</b> — ${x.tdate} (${Math.ceil((new Date(x.tdate)-new Date(today()))/864e5)} days)`).join('<br>')}</div>`:''}
+ <div class="grid"><div class="card"><div id="c1" style="height:280px"></div></div><div class="card"><div id="c2" style="height:280px"></div></div></div>
+ <div class="card"><h3>Recent deposits</h3>${rec.map(c=>`<div style="padding:4px 0">${c.date} · <b>${R(c.a)}</b> → ${esc(D.goals[c.gid]?.name||'')} · ${esc(N()[c.w])} ${esc(c.n||'')} <button class="sm ghost" data-a="ec" data-id="${c.id}" data-g="${c.gid}">✏️</button> <button class="sm ghost" data-a="dc" data-id="${c.id}" data-g="${c.gid}">🗑</button></div>`).join('')||'No deposits yet ✨'}</div>
+ <details class="card"><summary><b>Monthly summary</b></summary><p>Month ${msel('month')}<br>Saved in ${m}: <b>${R(sv)}</b><br>Biggest category: ${top?esc(D.goals[top[0]]?.name||'')+' ('+R(top[1]/100)+')':'—'}</p>${g.map(x=>`${esc(x.emoji)} ${esc(x.name)}: ${x.pct.toFixed(0)}%`).join('<br>')}</details>`};
+P.savings=()=>{const g=G(),imgs=Object.entries(D.imgs).map(([id,i])=>({...i,id}));
+ return`<h2>Savings Goals</h2><details class="card"><summary><b>➕ New savings goal</b></summary><form data-f="ng"><div><label>Name</label><input name="name" required></div><div><label>Emoji</label><input name="emoji" value="💖"></div>
+ <div><label>Description</label><input name="desc"></div><div><label>Target (R)</label><input name="target" type="number" step="0.01" min="0"></div><div><label>Target date</label><input name="tdate" type="date"></div>
+ <label><input type="checkbox" name="rom" style="width:auto"> Romantic heart celebrations 💕</label><button>Create</button></form></details>
+ ${g.map(x=>{const need=x.target>x.saved&&x.tdate?(x.target-x.saved)/Math.max(1,Math.ceil((new Date(x.tdate)-new Date())/2.63e9)):0,gi=imgs.filter(i=>i.gid==x.id);
+ return`<div class="card"><div class="grid"><div>${img(x.cover)}</div><div style="grid-column:span 2"><h3>${esc(x.emoji)} ${esc(x.name)}</h3><div class="note">${esc(x.desc)}</div>${bar(x.pct)}
+ <p>${x.target>0?`<b>${R(x.saved)}</b> of ${R(x.target)} · <b>${x.pct.toFixed(0)}%</b> · Remaining ${R(Math.max(x.target-x.saved,0))}`:`<b>${R(x.saved)}</b> saved · set a target under ✏️ Edit`}</p>
+ <div class="note">${esc(N().p1)}: ${R(x.p1)} · ${esc(N().p2)}: ${R(x.p2)}${need?` · Suggested ${R(need)}/month to reach ${x.tdate}`:''}</div></div></div>
+ <form data-f="mv" data-g="${x.id}" style="margin-top:10px"><div><label>Amount (R)</label><input name="a" type="number" step="0.01" min="0.01" required></div><div><label>Date</label><input name="date" type="date" value="${today()}"></div>
+ <div><label>Who</label>${who()}</div><div><label>Note</label><input name="n"></div><button name="act" value="in">💕 Contribute</button><button name="act" value="out" class="ghost">Withdraw</button></form>
+ <details><summary>📜 History (${x.cs.length})</summary>${x.cs.sort((a,b)=>b.date.localeCompare(a.date)).map(c=>`<div>${c.date} · <b>${R(c.a)}</b> · ${esc(N()[c.w])} ${esc(c.n||'')} <button class="sm ghost" data-a="ec" data-id="${c.id}" data-g="${x.id}">✏️</button> <button class="sm ghost" data-a="dc" data-id="${c.id}" data-g="${x.id}">🗑</button></div>`).join('')||'No contributions yet'}</details>
+ <details><summary>📸 Gallery (${gi.length})</summary><p><input type="file" accept=".jpg,.jpeg,.png,.webp" multiple data-up="${x.id}"><input placeholder="Caption for new photos" data-cap="${x.id}"></p>
+ <div class="gal">${gi.map((i,n)=>`<figure><img src="${esc(i.url)}" alt="${esc(i.cap)}"><figcaption>${x.cover==i.url?'⭐ ':''}${esc(i.cap)}<br><button class="sm ghost" data-a="cov" data-id="${i.id}" data-g="${x.id}">⭐ Cover</button> <button class="sm ghost" data-a="di" data-id="${i.id}">🗑</button></figcaption></figure>`).join('')}</div></details>
+ <details><summary>✏️ Edit goal</summary><form data-f="eg" data-g="${x.id}"><div><label>Name</label><input name="name" value="${esc(x.name)}"></div><div><label>Emoji</label><input name="emoji" value="${esc(x.emoji)}"></div><div><label>Description</label><input name="desc" value="${esc(x.desc)}"></div>
+ <div><label>Target (R)</label><input name="target" type="number" step="0.01" min="0" value="${x.target}"></div><div><label>Target date</label><input name="tdate" type="date" value="${x.tdate||''}"></div><label><input type="checkbox" name="rom" style="width:auto" ${x.rom?'checked':''}> Hearts 💕</label>
+ <button>Save</button><button type="button" class="ghost" data-a="dg" data-g="${x.id}">🗑 Delete goal</button></form></details></div>`}).join('')}
+ <h2>Dream board</h2><div class="gal">${imgs.map((i,n)=>`<figure><img src="${esc(i.url)}" alt=""><figcaption>${esc(D.goals[i.gid]?.name||'')}${i.cap?' — '+esc(i.cap):''}</figcaption></figure>`).join('')||'<p class="note">Upload photos to your goals and they’ll bloom here ✨</p>'}</div>`};
+P.budget=()=>{const m=S.month,C=Object.entries(D.bcats).map(([id,c])=>({...c,id})).sort((a,b)=>(a.ord||0)-(b.ord||0)),I=Object.entries(D.bitems).map(([id,i])=>({...i,id})).filter(i=>i.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)),
+ spent=id=>sum(I.filter(i=>i.cid==id).map(i=>i.a)),tb=sum(C.map(c=>c.lim)),ts=sum(I.map(i=>i.a)),Inc=Object.entries(D.binc).map(([id,x])=>({...x,id})).filter(x=>x.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)),ti=sum(Inc.map(x=>x.a)),ie=S.iedit&&D.binc[S.iedit]?{...D.binc[S.iedit],id:S.iedit}:{d:'',a:'',date:today(),w:'p1',n:''},e=S.bedit&&D.bitems[S.bedit]?{...D.bitems[S.bedit],id:S.bedit}:{cid:C[0]?.id,a:'',date:today(),w:'p1',d:'',n:''};
+ const need=sum(C.map(c=>Math.max(c.lim,spent(c.id)))),plannedSave=ti-tb,safeSave=ti-need,savedM=sum(Object.values(D.contribs).filter(c=>c.date?.startsWith(m)).map(c=>c.a)),toGo=safeSave-savedM;
+ chart('b1',[{x:C.map(c=>c.name),y:C.map(c=>c.lim),type:'bar',name:'Budget'},{x:C.map(c=>c.name),y:C.map(c=>spent(c.id)),type:'bar',name:'Spent'}],{title:'Budget vs spent',barmode:'group'});
+ chart('b2',[{labels:C.map(c=>c.name),values:C.map(c=>spent(c.id)),type:'pie',hole:.55}],{title:'Where it went'});
+ return`<h2>Budget</h2><p class="note" style="text-align:center">Kept separate from savings — deposits into your goals are never counted here.</p><div class="card">Month ${msel('month')}</div>
+ <div class="grid"><div class="card"><div class="k">Income</div><div class="v">${R(ti)}</div></div><div class="card"><div class="k">Budgeted</div><div class="v">${R(tb)}</div></div><div class="card"><div class="k">Spent</div><div class="v">${R(ts)}</div></div><div class="card"><div class="k">Left of income</div><div class="v ${ti-ts<0?'bad':''}">${R(ti-ts)}</div><div class="note">${ti-tb>=0?R(ti-tb)+' not yet budgeted':R(tb-ti)+' budgeted beyond income'}</div></div></div>
+ <div class="card"><h3>Available for saving</h3><div class="grid">
+ <div class="card"><div class="k">If you stick to your limits</div><div class="v ${plannedSave<0?'bad':''}">${R(plannedSave)}</div><div class="note">Income − all budget limits</div></div>
+ <div class="card"><div class="k">Safe to save this month</div><div class="v ${safeSave<0?'bad':''}">${R(safeSave)}</div><div class="note">Income − what each category needs (its limit, or more if already overspent)</div></div>
+ <div class="card"><div class="k">Already saved this month</div><div class="v">${R(savedM)}</div><div class="note">From your goal deposits</div></div>
+ <div class="card"><div class="k">Still free to save</div><div class="v ${toGo<0?'bad':''}">${R(toGo)}</div><div class="note">${toGo<0?'You’ve saved more than the budget leaves room for':'Safe amount minus what you’ve already saved'}</div></div></div>
+ ${ti<=0?'<p class="note">Add this month’s income above to see your savings room.</p>':''}
+ <p><button data-p="savings">💕 Go to Savings Goals</button></p></div>
+ <div class="card"><h3>${ie.id?'Edit income':'Add income'}</h3><form data-f="bn"><input type="hidden" name="id" value="${ie.id||''}"><div><label>Source</label><input name="d" value="${esc(ie.d)}" placeholder="e.g. Salary" required></div><div><label>Amount (R)</label><input name="a" type="number" step="0.01" min="0.01" value="${ie.a}" required></div><div><label>Date</label><input name="date" type="date" value="${ie.date}" required></div><div><label>Who</label>${who(ie.w)}</div><div><label>Note</label><input name="n" value="${esc(ie.n||'')}"></div><button>${ie.id?'Save changes':'Add income'}</button></form>
+ <div class="tbl"><table><tr><th>Date<th>Source<th>Who<th>Amount<th></tr>${Inc.map(x=>`<tr><td>${x.date}<td>${esc(x.d)}<td>${esc(N()[x.w])}<td>+${R(x.a)}<td><button class="sm ghost" data-a="ein" data-id="${x.id}">✏️</button> <button class="sm ghost" data-a="din" data-id="${x.id}">🗑</button></tr>`).join('')||'<tr><td colspan=5>No income added for this month yet ✨'}</table></div></div>
+ <details class="card" ${C.length?'':'open'}><summary><b>➕ Add a category</b></summary><form data-f="bc"><div><label>Name</label><input name="name" required></div><div><label>Emoji</label><input name="emoji" value="🌸"></div><div><label>Monthly limit (R)</label><input name="lim" type="number" min="0" step="0.01" required></div><button>Add category</button></form></details>
+ ${C.map(c=>{const s=spent(c.id),p=c.lim>0?s/c.lim*100:0;return`<div class="card"><div class="grid" style="align-items:center"><div><b>${esc(c.emoji)} ${esc(c.name)}</b><label>Monthly limit (R)<input type="number" min="0" step="0.01" value="${c.lim}" data-bl="${c.id}"></label></div><div>${bar(p,1)}<div class="note ${p>=100?'bad':p>=80?'warn':''}">${p>=100?'🚨 Over budget! ':p>=80?'⚠️ Nearly there. ':''}Spent ${R(s)} · Left ${R(c.lim-s)} · ${p.toFixed(0)}%</div><button class="sm ghost" data-a="dbc" data-id="${c.id}">🗑 Delete category</button></div></div></div>`}).join('')}
+ ${C.length?`<div class="card"><h3>${e.id?'Edit spending':'Add spending'}</h3><form data-f="bi"><input type="hidden" name="id" value="${e.id||''}"><div><label>Category</label><select name="cid">${C.map(c=>`<option value="${c.id}" ${c.id==e.cid?'selected':''}>${esc(c.emoji)} ${esc(c.name)}</option>`).join('')}</select></div>
+ <div><label>Amount (R)</label><input name="a" type="number" step="0.01" min="0.01" value="${e.a}" required></div><div><label>Date</label><input name="date" type="date" value="${e.date}" required></div><div><label>Who</label>${who(e.w)}</div>
+ <div><label>Description</label><input name="d" value="${esc(e.d)}"></div><div><label>Note</label><input name="n" value="${esc(e.n||'')}"></div><button>${e.id?'Save changes':'Add'}</button></form></div>
+ <div class="grid"><div class="card"><div id="b1" style="height:280px"></div></div><div class="card"><div id="b2" style="height:280px"></div></div></div>
+ <div class="card tbl"><h3>Spending in ${m}</h3><table><tr><th>Date<th>Category<th>Description<th>Who<th>Amount<th></tr>${I.map(i=>`<tr><td>${i.date}<td>${esc(D.bcats[i.cid]?.name||'')}<td>${esc(i.d)}<td>${esc(N()[i.w])}<td>${R(i.a)}<td><button class="sm ghost" data-a="ebi" data-id="${i.id}">✏️</button> <button class="sm ghost" data-a="dbi" data-id="${i.id}">🗑</button></tr>`).join('')||'<tr><td colspan=6>Nothing this month yet ✨'}</table></div>`:'<div class="card">Add your first category above to start budgeting 🌷</div>'}`};
+P.recs=()=>{const m=S.month,C=Object.entries(D.bcats).map(([id,c])=>({...c,id})),ti=sum(Object.values(D.binc).filter(x=>x.date.startsWith(m)).map(x=>x.a)),tb=sum(C.map(c=>c.lim));
+ return`<h2>Recommendations</h2><div class="card">Month for budget tips ${msel('month')}<p class="note">The savings planner uses your goals as they are today.</p></div>${planner(G())}${budgetTips(C,m,ti,tb)}`};
+P.settings=()=>`<h2>Settings</h2><div class="card"><form data-f="nm"><div><label>Your name</label><input name="p1" value="${esc(N().p1)}"></div><div><label>Partner’s name</label><input name="p2" value="${esc(N().p2)}"></div><button>Save names</button></form></div>
+ <div class="card"><h3>Photos</h3><p class="note">Every page has its own big photo on the side. Use the “Change photo” button on that photo (at the bottom of the picture) to swap it, or “Remove” to go back to the sky-and-sand gradient. Goal cover photos are changed under Savings Goals → Gallery.</p></div>
+ <div class="card"><button class="ghost" data-a="bk">💾 Download full backup (JSON)</button><p class="note">${local?'⚠️ Shared sync is off here: data is saved only in this browser. Open the published link while signed in to claude.ai to share one database.':'✅ Shared database on — you both see the same finances.'}</p></div>`;
+const monthsTo=d=>Math.max(1,Math.ceil((new Date(d)-new Date(today()))/2.63e9)),ceil50=x=>Math.ceil(x/50)*50;
+function plan(g,A){const act=g.filter(x=>x.target>x.saved).map(x=>({...x,rem:Math.round((x.target-x.saved)*100)/100,mo:x.tdate?monthsTo(x.tdate):0}));
+ act.forEach(x=>x.need=x.tdate?x.rem/x.mo:0);const dated=act.filter(x=>x.tdate).sort((a,b)=>a.tdate.localeCompare(b.tdate)),und=act.filter(x=>!x.tdate),need=dated.reduce((s,x)=>s+x.need,0);let left=0;
+ if(dated.length){if(A>=need){dated.forEach(x=>x.rec=x.need);left=A-need}else dated.forEach(x=>x.rec=A*x.need/need);und.forEach(x=>x.rec=0);
+  if(left>0){const pool=und.length?und:dated,w=x=>und.length?x.rem:x.need,tot=pool.reduce((s,x)=>s+w(x),0);pool.forEach(x=>x.rec+=left*w(x)/tot)}}
+ else{const tot=und.reduce((s,x)=>s+x.rem,0);und.forEach(x=>x.rec=tot?A*x.rem/tot:0)}
+ act.forEach(x=>{x.rec=Math.min(x.rec,x.rem);x.eta=x.rec>0?Math.ceil(x.rem/x.rec):null});return{rows:[...dated,...und],need,short:Math.max(0,need-A)}}
+const planner=g=>{const A=D.cfg.plan?.amt,m=today().slice(0,7),inc=sum(Object.values(D.binc).filter(x=>x.date.startsWith(m)).map(x=>x.a)),sp=sum(Object.values(D.bitems).filter(x=>x.date.startsWith(m)).map(x=>x.a)),sug=inc-sp>0?inc-sp:0;let body='';
+ if(A>0){const r=plan(g,A);body=r.rows.length?`<p>${r.short>0?`<span class="warn">Your dated goals need ${R(r.need)}/month to hit every deadline, so you’re ${R(r.short)} short — shares are scaled to match, and some dates will slip.</span>`:`✅ ${R(A)}/month covers every deadline${r.need>0?' (needs '+R(r.need)+')':''}.`}</p>
+  <div class="tbl"><table><tr><th>Goal<th>Due<th>Months left<th>Still needed<th>Save / month<th>Share<th>Outlook</tr>${r.rows.map(x=>`<tr><td>${esc(x.emoji)} ${esc(x.name)}<td>${x.tdate||'—'}<td>${x.tdate?(x.tdate<today()?'overdue':x.mo):'—'}<td>${R(x.rem)}<td><b>${R(x.rec)}</b><td>${(x.rec/A*100).toFixed(0)}%<td>${x.tdate&&x.rec<=0?'—':x.tdate?(x.eta<=x.mo?'✅ on track':`⚠️ ~${x.eta} months (${x.mo} left)`):(x.eta?`~${x.eta} months`:'—')}</tr>`).join('')}</table></div>`:'<p class="note">Set a target (and ideally a date) on your goals (Savings Goals tab) to get a plan.</p>'}
+ return`<div class="card"><h3>Savings planner</h3><p class="note">Tell us how much you can save each month and we’ll split it across your goals by due date — the nearest deadlines get the biggest share. Goals with no date share whatever is left.</p>
+ <form data-f="pl"><div><label>Monthly savings amount (R)</label><input name="amt" type="number" min="0" step="0.01" value="${A||''}" placeholder="${sug?'e.g. '+Math.floor(sug):''}"></div><button>Recommend 💕</button></form>${sug?`<p class="note">You have ${R(sug)} left from this month’s income after spending entries.</p>`:''}${body}</div>`};
+function budgetTips(C,m,ti,tb){const t=[],pm=[1,2,3].map(i=>{const [y,mo]=m.split('-').map(Number),d=new Date(y,mo-1-i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}),X=Object.values(D.bitems);
+ C.forEach(c=>{const s=sum(X.filter(x=>x.cid==c.id&&x.date.startsWith(m)).map(x=>x.a)),past=X.filter(x=>x.cid==c.id&&pm.some(k=>x.date.startsWith(k))),avg=past.length?sum(past.map(x=>x.a))/3:0,n=esc(c.name);
+  if(c.lim>0&&s>=c.lim)t.push(`🚨 <b>${n}</b> is ${R(s-c.lim)} over its limit${avg>c.lim?` — you usually spend about ${R(avg)}, so a limit near ${R(ceil50(avg))} may be more realistic`:' — try trimming the rest of the month'}.`);
+  else if(c.lim>0&&avg>c.lim*1.15)t.push(`⚠️ <b>${n}</b>: you’ve averaged ${R(avg)} over the last 3 months, above your ${R(c.lim)} limit. Raise it to about ${R(ceil50(avg))} or plan to cut back.`);
+  else if(c.lim>0&&avg>0&&avg<c.lim*.6)t.push(`💡 <b>${n}</b>: you usually spend about ${R(avg)} of a ${R(c.lim)} limit — you could lower it to ~${R(ceil50(avg*1.1))} and move ${R(c.lim-ceil50(avg*1.1))} to savings.`);
+  else if(!(c.lim>0)&&s>0)t.push(`📝 <b>${n}</b> has spending but no limit yet — set one so it shows progress.`)});
+ if(ti>0){if(ti-tb>0)t.push(`🌷 ${R(ti-tb)} of this month’s income isn’t budgeted yet — consider sending part of it to a savings goal.`);else if(tb>ti)t.push(`🚨 Your limits add up to ${R(tb-ti)} more than this month’s income.`);
+  const sv=sum(Object.values(D.contribs).filter(c=>c.a>0&&c.date.startsWith(m)).map(c=>c.a)),aim=ti*.2;
+  t.push(sv>=aim?`🎉 You’ve saved ${R(sv)} this month — above the common 20%-of-income guide (${R(aim)}).`:`💸 A common rule of thumb is saving about 20% of income (${R(aim)}); you’ve deposited ${R(sv)} so far this month.`)}
+ return`<div class="card"><h3>Recommendations</h3>${t.length?t.map(x=>`<p style="margin:6px 0">${x}</p>`).join(''):'<p>Add income, categories and spending and we’ll suggest tweaks here 🌷</p>'}<p class="note">Suggestions are guides based on your own entries, not financial advice.</p></div>`}
+const NAV=[['home','Home'],['savings','Savings Goals'],['budget','Budget'],['recs','Recommendations'],['settings','Settings']];
+function render(){if(!currentUser||!currentHousehold)return;$('#authRoot')?.remove();if(!document.querySelector('.shell'))document.body.insertAdjacentHTML('afterbegin','<div class="shell"><aside id="side"></aside><div class="col"><nav id="nav"></nav><main id="app"></main></div></div><div id="toast"></div>');$('#nav').innerHTML='<b>Our Money</b>'+NAV.map(([k,l])=>`<button class="${S.page==k?'on':''}" data-p="${k}">${l}</button>`).join('')+`<div class="top-account"><span>${esc(currentUser.email)}</span><button class="ghost sm" data-a="logout">Log out</button></div>`;
+ const pic=D.cfg.pics?.[S.page],sd=$('#side');sd.style.backgroundImage=pic?`url(${JSON.stringify(pic)})`:'';
+ if(!sd.querySelector('input'))sd.innerHTML='<div class="sb"><label class="btn sm">📷 Change photo<input type="file" accept="image/*" data-side style="display:none"></label><button class="sm ghost" data-a="rp" style="background:rgba(255,255,255,.85)!important">Remove</button></div>';
+ const a=document.activeElement;if(a&&a.matches('input,select')&&a.closest('#app')&&a.dataset.s=='q')return;$('#app').innerHTML=P[S.page]()}
+/* ---------- sign-in and household setup ---------- */
+document.addEventListener('submit',async e=>{if(e.target.id==='authForm'){e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f)),mode=e.submitter?.value||'login';const msg=$('#authMessage');try{authBusy=true;const res=mode==='signup'?await sb.auth.signUp({email:o.email,password:o.password}):await sb.auth.signInWithPassword({email:o.email,password:o.password});if(res.error)throw res.error;if(mode==='signup'&&!res.data.session){msg.hidden=false;msg.textContent='Account created. Check your email to confirm it, then come back and log in.'}else toast('Welcome! ❤️')}catch(x){msg.hidden=false;msg.textContent=x.message||'Could not authenticate.'}finally{authBusy=false}}
+ if(e.target.id==='createHousehold'){e.preventDefault();const name=new FormData(e.target).get('name').trim(),code=crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),msg=$('#authMessage');try{const {data,error}=await sb.rpc('create_household',{p_household_name:name,p_invite_code:code});if(error)throw error;currentHousehold={id:data,name,invite_code:code};await loadHousehold();alert('Your household invite code is: '+code+'\n\nShare this code with Boo so he can join.');}catch(x){msg.hidden=false;msg.textContent=x.message||'Could not create household.'}}
+ if(e.target.id==='joinHousehold'){e.preventDefault();const code=new FormData(e.target).get('code').trim().toUpperCase(),msg=$('#authMessage');try{const {data,error}=await sb.rpc('join_household',{p_invite_code:code});if(error)throw error;await resolveHousehold();toast('You joined the household ❤️')}catch(x){msg.hidden=false;msg.textContent=x.message||'Could not join that household.'}}});
+document.addEventListener('click',async e=>{if(e.target.id==='signOut'||e.target.closest('[data-a="logout"]')){if(realtime){await sb.removeChannel(realtime);realtime=null}await sb.auth.signOut();return}});
+/* ---------- events ---------- */
+const at=e=>{const r=(e.submitter||e.target).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top}};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.p){S.page=d.p;scrollTo(0,0);return draw()}
+ if(d.a=='rp'){await put('cfg','pics',{...(D.cfg.pics||{}),[S.page]:''});return toast('Photo removed')}
+ if(d.csv){const{n,rows}=JSON.parse(d.csv),k=[...new Set(rows.flatMap(Object.keys))],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',data=[k.join(','),...rows.map(r=>k.map(c=>q(r[c])).join(','))].join('\n');
+  try{const blob=new Blob([data],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=n+'.csv';a.click();URL.revokeObjectURL(url)}catch(x){toast('Download isn’t available here')}return}
+ if(d.a=='bk'){try{const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='our-money-backup.json';a.click();URL.revokeObjectURL(url)}catch(x){toast('Download isn’t available here')}return}
+ if(d.a=='pick'){S.pick=d.g;draw();scrollTo(0,0)}
+ if(d.a=='ein'){S.iedit=d.id;draw();scrollTo(0,0)}
+ if(d.a=='din'&&confirm('Delete this income?'))await del('binc',d.id);
+ if(d.a=='ebi'){S.bedit=d.id;draw();scrollTo(0,0)}
+ if(d.a=='dbi'&&confirm('Delete this entry?'))await del('bitems',d.id);
+ if(d.a=='dbc'&&confirm('Delete this category and all its spending entries?')){for(const[i,x]of Object.entries(D.bitems))if(x.cid==d.id)await del('bitems',i);await del('bcats',d.id)}
+ if(d.a=='etx'){S.edit=d.id;draw();scrollTo(0,0)}
+ if(d.a=='dtx'&&confirm('Delete this transaction?'))await del('tx',d.id);
+ if(d.a=='dc'&&confirm('Delete this '+R(D.contribs[d.id].a)+' entry? The goal total will update.')){const g=G().find(x=>x.id==d.g),c=D.contribs[d.id];if(g.saved-c.a<-1e-9)return toast('Delete the later withdrawal first, or the goal would drop below R 0');if(await del('contribs',d.id))toast('Entry deleted')}
+ if(d.a=='ec'){const g=G().find(x=>x.id==d.g),c=D.contribs[d.id],v=parseFloat(prompt('New amount (negative = withdrawal)',c.a));if(!v||isNaN(v))return;if(g.saved-c.a+v<-1e-9)return toast('That would make the balance negative');await put('contribs',d.id,{...c,a:v})}
+ if(d.a=='dx'&&confirm('Delete this expense?'))await del('carx',d.id);
+ if(d.a=='di'&&confirm('Delete this photo?')){const g=D.imgs[d.id]?.gid;await del('imgs',d.id);if(D.goals[g]?.cover==d.id)await put('goals',g,{...D.goals[g],cover:''})}
+ if(d.a=='cov')await put('goals',d.g,{...D.goals[d.g],cover:d.id});
+ if(d.a=='dg'&&confirm('Delete this goal with its history and photos?')){for(const[i,c]of Object.entries(D.contribs))if(c.gid==d.g)await del('contribs',i);for(const[i,m]of Object.entries(D.imgs))if(m.gid==d.g)await del('imgs',i);await del('goals',d.g)}});
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+ if(d.s){S[d.s]=t.value;return draw()}
+ if(d.side!==undefined){const f=t.files[0];t.value='';if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type))return toast('Please choose a JPG, PNG or WEBP photo');
+  try{const url=await up(f,1400);if(await put('cfg','pics',{...(D.cfg.pics||{}),[S.page]:url}))toast('Photo updated 📸')}catch(x){toast('That photo couldn’t be read')}return}
+ if(d.bl){const v=parseFloat(t.value);if(!(v>=0))return toast('Limits can’t be negative');await put('bcats',d.bl,{...D.bcats[d.bl],lim:v});return toast('Limit saved 🌷')}
+ if(d.b!==undefined){const v=parseFloat(t.value)||0;if(v<0)return toast('Budgets can’t be negative');await put('budgets',S.month+'_'+d.b,{m:S.month,c:d.b,a:v});return toast('Budget saved 🌷')}
+ if(d.up){const cap=document.querySelector(`[data-cap="${d.up}"]`).value;let n=0;for(const f of t.files){if(!/^image\/(jpeg|png|webp)$/.test(f.type)){toast(f.name+' isn’t JPG/PNG/WEBP');continue}
+  try{const url=await up(f),id=uid();if(await put('imgs',id,{gid:d.up,url,cap:cap.trim(),ts:Date.now()})){n++;if(!D.goals[d.up]?.cover)await put('goals',d.up,{...D.goals[d.up],cover:id})}}catch(x){toast(f.name+' couldn’t be read')}}
+  if(n)toast(n+' photo'+(n>1?'s':'')+' added 📸')}});
+document.addEventListener('input',e=>{if(e.target.dataset.s=='q'){S.q=e.target.value;clearTimeout(input.t);input.t=setTimeout(()=>{const pos=e.target.selectionStart;draw();setTimeout(()=>{const i=document.querySelector('[data-s=q]');i&&(i.focus(),i.setSelectionRange(pos,pos))},60)},250)}});
+const input={};
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,k=f.dataset.f,o=Object.fromEntries(new FormData(f)),o_at=at(e);
+ if(k=='flt')return;
+ if(k=='tx'){const a=parseFloat(o.a);if(!o.d.trim()||!(a>0))return toast('Add a description and an amount above R 0');const id=o.id||uid();
+  if(await put('tx',id,{d:o.d.trim(),a,t:o.t,c:o.c,date:o.date,w:o.w,n:o.n,ts:Date.now()})){S.edit=null;toast('Saved 💕');draw()}}
+ if(k=='nm'){await put('cfg','names',{p1:o.p1.trim()||'Me',p2:o.p2.trim()||'My boyfriend'});toast('Names saved')}
+ if(k=='ng'){if(await put('goals',uid(),{name:o.name.trim(),emoji:o.emoji,desc:o.desc,target:parseFloat(o.target)||0,tdate:o.tdate,rom:o.rom?1:0,cover:'',ord:Date.now()}))toast('Goal created 🌸')}
+ if(k=='eg'){const g=D.goals[f.dataset.g];if(await put('goals',f.dataset.g,{...g,name:o.name.trim()||g.name,emoji:o.emoji,desc:o.desc,target:parseFloat(o.target)||0,tdate:o.tdate,rom:o.rom?1:0}))toast('Saved')}
+ if(k=='mv'){const g=G().find(x=>x.id==f.dataset.g);await move(g,parseFloat(o.a),o.date,o.w,o.n.trim(),e.submitter.value=='out',o_at)}
+ if(k=='pl'){const a=parseFloat(o.amt);if(!(a>=0))return toast('Enter a monthly amount');if(await put('cfg','plan',{amt:a}))toast('Plan updated 🎯')}
+ if(k=='bn'){const a=parseFloat(o.a);if(!o.d.trim()||!(a>0))return toast('Add a source and an amount above R 0');if(await put('binc',o.id||uid(),{d:o.d.trim(),a,date:o.date,w:o.w,n:o.n,ts:Date.now()})){S.iedit=null;toast('Income saved 💰');draw()}}
+ if(k=='bc'){const lim=parseFloat(o.lim);if(!o.name.trim()||!(lim>=0))return toast('Add a name and a limit');if(await put('bcats',uid(),{name:o.name.trim(),emoji:o.emoji||'🌸',lim,ord:Date.now()})){toast('Category added 🌷');f.reset()}}
+ if(k=='bi'){const a=parseFloat(o.a);if(!o.cid||!(a>0))return toast('Choose a category and enter an amount above R 0');const id=o.id||uid();
+  if(await put('bitems',id,{cid:o.cid,a,date:o.date,w:o.w,d:o.d.trim(),n:o.n,ts:Date.now()})){S.bedit=null;const c=D.bcats[o.cid],sp=sum([...Object.entries(D.bitems).filter(([i,x])=>i!=id&&x.cid==o.cid&&x.date.slice(0,7)==o.date.slice(0,7)).map(([,x])=>x.a),a]),p=c?.lim>0?sp/c.lim*100:0;
+   toast(p>=100?`🚨 ${c.name} is over budget (${p.toFixed(0)}%)`:p>=80?`⚠️ ${c.name} is at ${p.toFixed(0)}% of its budget`:'Saved 🌷');draw()}}
+ if(k=='qd'){const g=G().find(x=>x.id==o.g);if(g)await move(g,parseFloat(o.a),o.date,o.w,o.n.trim(),e.submitter.value=='out',o_at)}
+ if(k=='nv'){const id=uid();if(await put('vehicles',id,{name:o.name.trim(),price:+o.price||0,dep:+o.dep||0,fin:+o.fin||0,inst:+o.inst||0}))S.vid=id}
+ if(k=='cx'){const a=parseFloat(o.a);if(!(a>0))return toast('Enter an amount above R 0');if(await put('carx',uid(),{vid:o.vid,k:o.k,a,date:o.date,odo:+o.odo||'',n:o.n,nsd:o.nsd,nsk:+o.nsk||''}))fx('small','Car expense saved',o_at)}});
+boot();
+</script></body></html>
